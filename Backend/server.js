@@ -1,7 +1,6 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import Groq from "groq-sdk";
 import fs from "fs";
 import { randomUUID } from "crypto";
 import connectDB from "./config/db.js";
@@ -28,10 +27,9 @@ app.use("/api/flights", flightRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/plan", planRoutes);
 
-const groq = process.env.GROQ_API_KEY
-  ? new Groq({ apiKey: process.env.GROQ_API_KEY })
-  : null;
-const MODEL = "llama-3.3-70b-versatile"; 
+const hasAzureOpenAI = Boolean(process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_ENDPOINT);
+const MODEL = process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4o-mini";
+const AZURE_OPENAI_API_VERSION = process.env.AZURE_OPENAI_API_VERSION || "2024-10-21";
 
 const PROFILES_FILE = "./profiles.json";
 if (!fs.existsSync(PROFILES_FILE)) fs.writeFileSync(PROFILES_FILE, "{}");
@@ -115,19 +113,35 @@ Be helpful, specific, and excited about their trip. Answer questions, suggest id
 
 
 async function chat(systemPrompt, userContent) {
-  if (!groq) {
-    throw new Error("GROQ_API_KEY is missing. Add it to Backend/.env before using AI chat endpoints.");
+  if (!hasAzureOpenAI) {
+    throw new Error("Azure OpenAI credentials are missing. Add AZURE_OPENAI_API_KEY and AZURE_OPENAI_ENDPOINT to Backend/.env before using AI chat endpoints.");
   }
 
-  const res = await groq.chat.completions.create({
-    model: MODEL,
-    max_tokens: 1024,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user",   content: userContent  },
-    ],
+  const endpoint = process.env.AZURE_OPENAI_ENDPOINT?.replace(/\/$/, "");
+  const url = `${endpoint}/openai/deployments/${MODEL}/chat/completions?api-version=${AZURE_OPENAI_API_VERSION}`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-key": process.env.AZURE_OPENAI_API_KEY
+    },
+    body: JSON.stringify({
+      max_tokens: 1024,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userContent }
+      ]
+    })
   });
-  return res.choices[0].message.content || "";
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Azure OpenAI request failed: ${response.status} ${errText}`);
+  }
+
+  const res = await response.json();
+  return res.choices?.[0]?.message?.content || "";
 }
 
 
@@ -331,4 +345,3 @@ app.get("/api/profiles", (_req, res) => res.json(loadProfiles()));
 // ── Start ─────────────────────────────────────────────────────
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => console.log(`🌍 Voyager running on http://localhost:${PORT}`));
-

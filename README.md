@@ -16,8 +16,8 @@ AI-Unlocked is a full-stack travel planner with a multi-stage AI workflow:
 
 ### Backend
 - Node.js + Express
-- Groq SDK (LLM itinerary/final composition)
-- Passport Local + MongoDB (auth)
+- Azure OpenAI (LLM itinerary/final composition)
+- Passport Local + Azure Cosmos DB (Mongo API) (auth)
 - Axios + Cheerio (retrieval)
 - File persistence for trip profiles (`profiles.json`)
 
@@ -75,7 +75,7 @@ Main planner flow is in `POST /api/chat` with session stages:
 2. retrieve destination data
 3. fetch destination images (Wikimedia)
 4. fetch flights (Aviationstack)
-5. compose final strict JSON (Groq + fallback) with concrete hotel selection and movement plan (from A to B)
+5. compose final strict JSON (Azure OpenAI + fallback) with concrete hotel selection and movement plan (from A to B)
 
 ---
 
@@ -150,10 +150,14 @@ Create `Backend/.env`:
 
 ```env
 PORT=3001
+COSMOSDB_MONGO_URI=<your_azure_cosmosdb_mongo_uri>
+# optional aliases accepted by backend as fallback
 MONGO_URI=<your_mongodb_uri>
-# optional alias accepted by backend as fallback
 MONGODB_URI=<your_mongodb_uri>
-GROQ_API_KEY=<your_groq_key>
+AZURE_OPENAI_API_KEY=<your_azure_openai_key>
+AZURE_OPENAI_ENDPOINT=<https://<resource-name>.openai.azure.com>
+AZURE_OPENAI_DEPLOYMENT=<your_deployment_name>
+AZURE_OPENAI_API_VERSION=2024-10-21
 AVIATIONSTACK_KEY=<your_aviationstack_key>
 ```
 
@@ -204,5 +208,5 @@ Then use `import.meta.env.VITE_API_BASE_URL` everywhere.
 - Chat sessions are in-memory; restart clears active sessions.
 - Profiles persist in local `profiles.json` (simple, not scalable).
 - Flights depend on Aviationstack + IATA correctness.
-- Finalizer has graceful fallback if LLM output is invalid.
+- Finalizer uses Azure OpenAI with graceful fallback if LLM output is invalid.
 
