@@ -59,7 +59,7 @@ export default function Signup() {
     <AuthLayout title="Create your account">
 
       <button className="w-full border border-neutral-700 rounded-lg py-3 mb-4 hover:border-white transition">
-        Continue with Google
+        Continue with Microsoft
       </button>
 
       <button className="w-full border border-neutral-700 rounded-lg py-3 mb-6 hover:border-white transition">

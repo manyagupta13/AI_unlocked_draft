@@ -1,6 +1,5 @@
-import Groq from "groq-sdk";
-
-const MODEL = "llama-3.3-70b-versatile";
+const MODEL = process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4o-mini";
+const AZURE_OPENAI_API_VERSION = process.env.AZURE_OPENAI_API_VERSION || "2024-10-21";
 
 const SYSTEM_FINAL_JSON = `You are Voyager Final Composer.
 You receive planner profile, retriever data, flights, and destination images.
@@ -199,21 +198,33 @@ function isValidFinalTripShape(result) {
 }
 
 export async function composeFinalTrip(payload) {
-  if (!process.env.GROQ_API_KEY) {
+  if (!process.env.AZURE_OPENAI_API_KEY || !process.env.AZURE_OPENAI_ENDPOINT) {
     return buildFallbackFinalTrip(payload);
   }
 
-  const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-  const userContent = JSON.stringify(payload);
+  const endpoint = process.env.AZURE_OPENAI_ENDPOINT.replace(/\/$/, "");
+  const url = `${endpoint}/openai/deployments/${MODEL}/chat/completions?api-version=${AZURE_OPENAI_API_VERSION}`;
 
-  const completion = await groq.chat.completions.create({
-    model: MODEL,
-    max_tokens: 1700,
-    messages: [
-      { role: "system", content: SYSTEM_FINAL_JSON },
-      { role: "user", content: userContent }
-    ]
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-key": process.env.AZURE_OPENAI_API_KEY
+    },
+    body: JSON.stringify({
+      max_tokens: 1700,
+      messages: [
+        { role: "system", content: SYSTEM_FINAL_JSON },
+        { role: "user", content: JSON.stringify(payload) }
+      ]
+    })
   });
+
+  if (!response.ok) {
+    return buildFallbackFinalTrip(payload);
+  }
+
+  const completion = await response.json();
 
   const raw = completion.choices?.[0]?.message?.content || "";
   console.log("LLM RAW OUTPUT:", raw);
