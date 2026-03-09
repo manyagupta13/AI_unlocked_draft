@@ -16,10 +16,17 @@ AI-Unlocked is a full-stack travel planner with a multi-stage AI workflow:
 
 ### Backend
 - Node.js + Express
-- Azure OpenAI (LLM itinerary/final composition)
-- Passport Local + Azure Cosmos DB (Mongo API) (auth)
-- Axios + Cheerio (retrieval)
+- **Microsoft Azure OpenAI** — LLM for planner, retriever, and finalizer agents (GPT-4o)
+- **Microsoft Azure Cosmos DB** (MongoDB API) — user authentication and profile storage
+- Axios + Cheerio (retrieval / web scraping)
 - File persistence for trip profiles (`profiles.json`)
+
+> **Microsoft Services Summary**
+> | Service | Purpose |
+> |---|---|
+> | Azure OpenAI (GPT-4o) | Planner agent, itinerary generation, final trip composer |
+> | Azure Cosmos DB (Mongo API) | User signup / login via Mongoose |
+> | Azure App Service *(recommended deployment)* | Host the Node.js backend |
 
 ---
 
@@ -146,18 +153,18 @@ cd Backend
 npm install
 ```
 
-Create `Backend/.env`:
+Create `Backend/.env` (see `.env.example` for the full template):
 
 ```env
 PORT=3001
-COSMOSDB_MONGO_URI=<your_azure_cosmosdb_mongo_uri>
-# optional aliases accepted by backend as fallback
-MONGO_URI=<your_mongodb_uri>
-MONGODB_URI=<your_mongodb_uri>
+# Microsoft Azure Cosmos DB (MongoDB API)
+COSMOSDB_MONGO_URI=mongodb://<account>.mongo.cosmos.azure.com:10255/?ssl=true&replicaSet=globaldb&retrywrites=false
+# Microsoft Azure OpenAI
 AZURE_OPENAI_API_KEY=<your_azure_openai_key>
-AZURE_OPENAI_ENDPOINT=<https://<resource-name>.openai.azure.com>
+AZURE_OPENAI_ENDPOINT=https://<resource-name>.openai.azure.com
 AZURE_OPENAI_DEPLOYMENT=<your_deployment_name>
 AZURE_OPENAI_API_VERSION=2024-10-21
+# Aviationstack (flight data)
 AVIATIONSTACK_KEY=<your_aviationstack_key>
 ```
 
