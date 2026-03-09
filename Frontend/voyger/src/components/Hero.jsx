@@ -98,6 +98,14 @@ const handleSubmit = async () => {
           Your AI companion for trip planning, itinerary generation, and smart travel ideas.
         </p>
 
+        {/* Azure badge */}
+        <div className="mt-4 inline-flex items-center gap-2 bg-black/40 border border-[#0078D4]/50 rounded-full px-4 py-1.5">
+          <span className="w-2 h-2 rounded-full bg-[#0078D4] animate-pulse"></span>
+          <span className="text-xs text-[#50a9ff] font-medium tracking-wide">
+            Powered by Microsoft Azure OpenAI & Azure Cosmos DB
+          </span>
+        </div>
+
         <div className="mt-12">
 
     {/* CHAT HISTORY */}
